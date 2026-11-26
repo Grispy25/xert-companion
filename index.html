@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1017">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Xert Ride">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <title>Xert Ride — Cycling Dashboard</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1017;--panel:#141d28;--panel2:#1b2734;--muted:#91a0b2;--text:#f3f6fa;--accent:#b6f23b;--line:#263342;--red:#ff766e}
+    *{box-sizing:border-box} body{margin:0;background:radial-gradient(ellipse at top,#172536 0,#0b1017 55%);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px calc(26px + env(safe-area-inset-bottom));}
+    .wrap{max-width:760px;margin:0 auto}.top{display:flex;align-items:center;justify-content:space-between;padding:18px 2px 20px}.brand{font-size:12px;letter-spacing:.2em;color:var(--accent);font-weight:800}.sub{color:var(--muted);font-size:12px;margin-top:5px}.pill{border:1px solid var(--line);border-radius:999px;padding:7px 10px;font-size:11px;color:var(--muted)}
+    h1{font-size:29px;line-height:1.08;margin:10px 0 7px;letter-spacing:-.04em}.lead{color:var(--muted);margin:0 0 20px;font-size:13px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0;box-shadow:0 10px 30px #0002}.wide{grid-column:1/-1}.kicker{font-size:10px;color:var(--muted);letter-spacing:.13em;text-transform:uppercase;font-weight:700}.value{font-size:30px;font-weight:800;letter-spacing:-.04em;margin-top:8px}.unit{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:0}.hint{color:var(--muted);font-size:12px;margin-top:5px}.accent{color:var(--accent)}.section{font-size:17px;margin:24px 2px 11px;font-weight:750;letter-spacing:-.02em}
+    .bar{height:9px;background:#263342;border-radius:99px;overflow:hidden;margin:12px 0 6px}.bar>i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px}.row{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}.workout{font-size:19px;font-weight:750;margin:9px 0 5px}.desc{color:var(--muted);font-size:13px;line-height:1.5;white-space:pre-wrap}
+    button{appearance:none;border:0;border-radius:14px;padding:15px 17px;background:var(--accent);color:#10170a;font-weight:800;font-size:14px;width:100%;cursor:pointer}button.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}button:disabled{opacity:.5}.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+    .notice{padding:13px 14px;border-radius:13px;background:#182330;border:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.5;margin:12px 0}.error{color:#ffd0cc;border-color:#663a39;background:#281b20}.hidden{display:none!important}
+    input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#0d151e;color:var(--text);font-size:15px;margin:7px 0 12px}label{font-size:12px;color:var(--muted)}.setup{margin-top:18px}.foot{color:#718094;font-size:11px;text-align:center;margin:25px 0 5px;line-height:1.5}
+    @media(min-width:600px){body{padding-left:24px;padding-right:24px}.value{font-size:36px}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><div class="brand">XERT / RIDE</div><div class="sub">PERSONAL CYCLING DASHBOARD</div></div>
+    <div class="pill" id="connection">NICHT VERBUNDEN</div>
+  </header>
+  <main>
+    <h1>Dein Training.<br><span class="accent">Auf einen Blick.</span></h1>
+    <p class="lead" id="dateLine">Dein Xert-Cockpit für unterwegs.</p>
+
+    <section id="connectPanel" class="card">
+      <div class="kicker">XERT-KONTO VERBINDEN</div>
+      <p class="desc" style="margin:10px 0 16px">Trage die von Xert ausgestellte Client-ID ein. Die Anmeldung läuft anschließend direkt über Xert mit OAuth-PKCE.</p>
+      <div class="setup">
+        <label for="clientId">Xert OAuth Client-ID</label>
+        <input id="clientId" autocomplete="off" placeholder="Deine Client-ID">
+        <label for="redirectUri">Registrierte Redirect-URL</label>
+        <input id="redirectUri" autocomplete="url">
+        <button id="connectBtn">Mit Xert verbinden</button>
+      </div>
+      <div class="notice">Noch keine Client-ID? Bitte Xert um Registrierung einer Browser-/Mobile-App ohne Client Secret mit PKCE bitten. Dabei die HTTPS-Adresse deiner veröffentlichten App und deren Origin registrieren lassen.</div>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <div class="row" style="margin:4px 2px 10px"><span id="riderName">Xert Athlet</span><span id="lastUpdated"></span></div>
+      <div class="grid">
+        <article class="card"><div class="kicker">Threshold Power</div><div class="value" id="ftp">— <span class="unit">W</span></div><div class="hint">FTP / TP</div></article>
+        <article class="card"><div class="kicker">Peak Power</div><div class="value" id="pp">— <span class="unit">W</span></div><div class="hint">Maximalleistung</div></article>
+        <article class="card"><div class="kicker">Lower Threshold</div><div class="value" id="ltp">— <span class="unit">W</span></div><div class="hint">LTP</div></article>
+        <article class="card"><div class="kicker">High Intensity Energy</div><div class="value" id="hie">— <span class="unit">kJ</span></div><div class="hint">HIE</div></article>
+        <article class="card wide"><div class="kicker">Trainingszustand</div><div class="value accent" id="status">—</div><div class="hint" id="weight">Gewicht: —</div></article>
+      </div>
+
+      <div class="section">Heutige Belastung</div>
+      <article class="card">
+        <div class="row"><span>XSS erledigt</span><strong id="xssNumbers">— / — XSS</strong></div>
+        <div class="bar"><i id="xssBar"></i></div>
+        <div class="row"><span>Low <b id="lowXss">—</b></span><span>High <b id="highXss">—</b></span><span>Peak <b id="peakXss">—</b></span></div>
+      </article>
+
+      <div class="section">Workout des Tages</div>
+      <article class="card">
+        <div class="kicker" id="workoutType">XERT TRAINING</div>
+        <div class="workout" id="workoutName">Noch kein Workout geladen</div>
+        <div class="desc" id="workoutDesc">Verbinde dein Konto, um dein heutiges Training zu sehen.</div>
+      </article>
+      <div class="actions">
+        <button class="secondary" id="refreshBtn">Aktualisieren</button>
+        <button class="secondary" id="disconnectBtn">Trennen</button>
+      </div>
+    </section>
+    <div id="message" class="notice hidden" role="status"></div>
+  </main>
+  <footer class="foot">Inoffizielle persönliche Begleit-App · Daten kommen direkt von Xert · Keine Verbindung zu Xert, Inc.</footer>
+</div>
+<script>
+(() => {
+  const API = "https://www.xertonline.com";
+  const $ = id => document.getElementById(id);
+  const today = () => new Date().toLocaleDateString("en-CA");
+  const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const random = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; };
+  const state = {
+    get clientId(){return localStorage.getItem("xert_client_id")||""},
+    set clientId(v){localStorage.setItem("xert_client_id",v)},
+    get redirect(){return localStorage.getItem("xert_redirect")||location.href.split("?")[0].split("#")[0]},
+    set redirect(v){localStorage.setItem("xert_redirect",v)},
+    get access(){return sessionStorage.getItem("xert_access")||""},
+    set access(v){sessionStorage.setItem("xert_access",v)},
+    get refresh(){return sessionStorage.getItem("xert_refresh")||""},
+    set refresh(v){sessionStorage.setItem("xert_refresh",v)}
+  };
+  $("clientId").value = state.clientId;
+  $("redirectUri").value = state.redirect;
+  $("dateLine").textContent = new Date().toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+
+  function message(text, error=false){ $("message").textContent=text; $("message").classList.remove("hidden","error"); if(error)$("message").classList.add("error"); }
+  function showDashboard(on){ $("dashboard").classList.toggle("hidden",!on); $("connectPanel").classList.toggle("hidden",on); $("connection").textContent=on?"VERBUNDEN":"NICHT VERBUNDEN"; }
+  function cleanTokens(){sessionStorage.removeItem("xert_access");sessionStorage.removeItem("xert_refresh");sessionStorage.removeItem("xert_expires");}
+  async function tokenRequest(data){
+    const response=await fetch(API+"/oauth/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(data)});
+    const json=await response.json();
+    if(!response.ok) throw new Error(json.message||json.error_description||json.error||"Token-Anmeldung fehlgeschlagen");
+    state.access=json.access_token;
+    if(json.refresh_token) state.refresh=json.refresh_token;
+    sessionStorage.setItem("xert_expires",String(Date.now()+((json.expires_in||3600)-60)*1000));
+    return json;
+  }
+  async function refreshToken(){
+    if(!state.refresh) throw new Error("Sitzung abgelaufen. Bitte erneut mit Xert verbinden.");
+    const body={grant_type:"refresh_token",client_id:state.clientId,refresh_token:state.refresh};
+    await tokenRequest(body);
+  }
+  async function api(path, retry=true){
+    let response=await fetch(API+"/oauth/v2/"+path,{headers:{Authorization:"Bearer "+state.access,Accept:"application/json"}});
+    if(response.status===401 && retry){await refreshToken();return api(path,false);}
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.message||data.error||"Xert API Fehler "+response.status);
+    return data;
+  }
+  async function login(){
+    const clientId=$("clientId").value.trim(), redirect=$("redirectUri").value.trim();
+    if(!clientId||!redirect){message("Bitte Client-ID und registrierte Redirect-URL eintragen.",true);return;}
+    state.clientId=clientId;state.redirect=redirect;
+    const verifier=b64url(random(48));
+    const challenge=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));
+    const csrf=b64url(random(24));
+    sessionStorage.setItem("xert_verifier",verifier);sessionStorage.setItem("xert_state",csrf);
+    const url=new URL(API+"/oauth/authorize");
+    Object.entries({client_id:clientId,redirect_uri:redirect,response_type:"code",state:csrf,scope:"profile training:read workouts:read activities:read calendar:read",code_challenge:challenge,code_challenge_method:"S256"}).forEach(([k,v])=>url.searchParams.set(k,v));
+    location.assign(url.toString());
+  }
+  async function handleCallback(){
+    const params=new URLSearchParams(location.search), code=params.get("code"), returnedState=params.get("state"), err=params.get("error");
+    if(err){history.replaceState({}, "", location.pathname);message("Xert-Anmeldung abgebrochen: "+err,true);return;}
+    if(!code)return;
+    if(!returnedState||returnedState!==sessionStorage.getItem("xert_state")) throw new Error("Sicherheitsprüfung fehlgeschlagen (state stimmt nicht überein).");
+    const verifier=sessionStorage.getItem("xert_verifier");
+    if(!verifier) throw new Error("PKCE-Code fehlt. Bitte die Verbindung erneut starten.");
+    await tokenRequest({grant_type:"authorization_code",client_id:state.clientId,code,redirect_uri:state.redirect,code_verifier:verifier});
+    sessionStorage.removeItem("xert_verifier");sessionStorage.removeItem("xert_state");
+    history.replaceState({}, "", location.pathname);
+  }
+  const num = v => Number.isFinite(Number(v)) ? Math.round(Number(v)) : "—";
+  function put(id,v){$(id).textContent=v==null||v===""?"—":v;}
+  async function load(){
+    message("Xert-Daten werden geladen …");
+    const [user,info,summary]=await Promise.all([
+      api("user"),api("training_info"),api("training/targets?from="+today()+"&to="+today())
+    ]);
+    const sig=info.signature||user.signature||{};
+    put("riderName",user.name||user.username||"Xert Athlet");
+    put("ftp",num(sig.ftp));put("pp",num(sig.pp));put("ltp",num(sig.ltp));put("hie",num((Number(sig.hie)||0)>1000?sig.hie/1000:sig.hie));
+    put("status",info.training_status||info.status||user.training_status||"—");
+    put("weight","Gewicht: "+(user.weight||info.weight||"—")+" kg");
+    const day=(summary.days||[])[0]||{};
+    const target=day.daily||info.target_xss||info.targetXSS||{};
+    const done=day.completed||{};
+    const total=Number(target.xss??target.total??info.target_xss?.total??info.targetXSS?.total??0);
+    const completed=Number(done.xss??(Number(done.xlss||0)+Number(done.xhss||0)+Number(done.xpss||0))??0);
+    put("xssNumbers",num(completed)+" / "+num(total)+" XSS");
+    $("xssBar").style.width=(total>0?Math.min(100,completed/total*100):0)+"%";
+    put("lowXss",num(done.xlss??done.low??0));put("highXss",num(done.xhss??done.high??0));put("peakXss",num(done.xpss??done.peak??0));
+    const w=info.wotd||null;
+    put("workoutType",w?(w.type||"XERT TRAINING"):"XERT TRAINING");
+    put("workoutName",w?(w.name||"Workout des Tages"):"Kein Workout geplant");
+    put("workoutDesc",w?(w.description||"Workout geladen. Öffne Xert für weitere Details."):"Für heute ist laut Xert kein Workout des Tages hinterlegt.");
+    put("lastUpdated","Aktualisiert "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}));
+    showDashboard(true);$("message").classList.add("hidden");
+  }
+  $("connectBtn").addEventListener("click",()=>login().catch(e=>message(e.message,true)));
+  $("refreshBtn").addEventListener("click",()=>load().catch(e=>message(e.message,true)));
+  $("disconnectBtn").addEventListener("click",()=>{cleanTokens();showDashboard(false);message("Xert wurde lokal getrennt. Die App widerruft den Token nicht automatisch.");});
+  (async()=>{
+    try{
+      await handleCallback();
+      if(state.access){showDashboard(true);await load();}
+    }catch(e){showDashboard(false);message(e.message,true);}
+  })();
+  if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
